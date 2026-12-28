@@ -1,9 +1,9 @@
-# Occupancy Pico: watches the block boundaries and reports crossings
+# Occupancy Pico: watches the reed switches and reports passing magnets
 from binascii import hexlify
 from os import urandom
 from time import ticks_ms
 from machine import Pin
-from boundary import Boundary
+from switch import Switch
 from node import Node
 import config
 
@@ -12,25 +12,20 @@ led = Pin("LED", Pin.OUT)
 # Changes at every start, so the controller can tell that counts were reset
 boot = hexlify(urandom(2)).decode()
 
-boundaries = [
-    Boundary(Pin(a, Pin.IN, Pin.PULL_UP), Pin(b, Pin.IN, Pin.PULL_UP))
-    for a, b in config.BOUNDARIES
-]
+switches = [Switch(Pin(pin, Pin.IN, Pin.PULL_UP)) for pin in config.SWITCHES]
 
 
 def handle(words):
     if words != ["STAT"]:
         return ["ERR"]
     led.toggle()  # flickers while the controller is talking to us
-    return ["STAT", boot] + [
-        "%d,%d,%d" % (b.net, b.busy(), b.faults) for b in boundaries
-    ]
+    return ["STAT", boot] + ["%d,%d" % (s.passes, s.closed) for s in switches]
 
 
 node = Node(config.ADDRESS, config.BAUD, handle)
 
 while True:
     now = ticks_ms()
-    for boundary in boundaries:
-        boundary.update(now)
+    for switch in switches:
+        switch.update(now)
     node.poll()

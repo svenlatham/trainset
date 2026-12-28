@@ -21,7 +21,7 @@ Plain serial (UART), 3.3V, 9600 baud, 8N1. The controller Pi asks one Pico at a 
 One line of text each, so they can be read on a serial terminal:
 
     >01 STAT*0DF1                        request to Pico 1
-    <01 STAT 5a1f 0,0,0 2,1,0*B8FA       its reply
+    <01 STAT 5a1f 0,0 2,1*AB7D           its reply
 
 * `>` is a request and `<` is a reply, followed by the two-digit address and the words of the message.
 * After `*` is a checksum: the last four hex digits of the CRC-32 of everything before the `*`. Damaged messages are ignored and the controller asks again.
@@ -29,12 +29,11 @@ One line of text each, so they can be read on a serial terminal:
 
 ### STAT, from an occupancy Pico
 
-`STAT <boot> <net>,<busy>,<faults> ...` with one group per boundary.
+`STAT <boot> <passes>,<closed> ...` with one group per reed switch.
 
 * `boot` changes each time the Pico starts, which shows that its counts went back to zero.
-* `net` is magnets passed from a to b, less those from b to a. It is a running total, so a lost message loses nothing.
-* `busy` is 1 while a magnet is over the switches.
-* `faults` counts passes that could not be understood.
+* `passes` is how many magnets have passed. It is a running total, so a lost message loses nothing. After 999 it goes back to 0.
+* `closed` is 1 while a magnet is over the switch.
 
 ## Files
 

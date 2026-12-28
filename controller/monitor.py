@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 # Test tool for the Pi: polls the occupancy Picos and prints block changes.
+# While it runs, type which way each train is about to move, for example:
+#   goods forward
+#   goods reverse
+#   goods stop
 import argparse
 import json
 import os
+import select
 import sys
 import time
 
@@ -12,8 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
 import protocol
 from blocks import Blocks
-from layout import BOUNDARIES
+from layout import SWITCHES
 
+DIRECTIONS = {"forward": "front", "reverse": "rear", "stop": None}
 STATE_FILE = os.path.join(HERE, "state.json")
 TRIES = 3
 
@@ -65,6 +71,22 @@ def train_blocks(text):
     return name, [int(block) for block in blocks.split(",")]
 
 
+def typed_line():
+    # Returns a line if one has been typed, without waiting for it
+    if select.select([sys.stdin], [], [], 0)[0]:
+        return sys.stdin.readline()
+    return None
+
+
+def drive(blocks, line):
+    try:
+        name, direction = line.split()
+        blocks.drive(name, DIRECTIONS[direction])
+        print("Train %s: %s" % (name, direction), flush=True)
+    except (KeyError, ValueError):
+        print("Type a train's name, then forward, reverse or stop", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Show which blocks are occupied")
     parser.add_argument("port", help="serial port, e.g. /dev/serial0")
@@ -73,12 +95,12 @@ def main():
                         help="the trains are where shown and all other blocks are empty")
     parser.add_argument("--train", type=train_blocks, action="append", default=[],
                         metavar="NAME=BLOCKS",
-                        help="say where a train is, end to end, e.g. --train goods=3,4,5")
+                        help="say where a train is, rear to front, e.g. --train goods=3,4,5")
     parser.add_argument("--remove", action="append", default=[], metavar="NAME",
                         help="forget a train that has been taken off the track")
     args = parser.parse_args()
 
-    blocks = Blocks(BOUNDARIES, load())
+    blocks = Blocks(SWITCHES, load())
     # The timeout has to cover the longest message
     timeout = protocol.MAX_LENGTH * 10 / args.baud + 0.1
     with serial.Serial(args.port, args.baud, timeout=timeout) as port:
@@ -91,11 +113,15 @@ def main():
                 blocks.remove(name)
             for name, where in args.train:
                 blocks.place(name, where)
+        except KeyError as error:
+            sys.exit("No train called %s" % error)
         except ValueError as error:
             sys.exit(str(error))
 
         shown = {}
         saved = None
+        typed = None
+        listening = True
         while True:
             data = json.dumps(blocks.to_save())
             if data != saved:
@@ -103,13 +129,22 @@ def main():
                 saved = data
             now = {"Block %d" % block: state for block, state in blocks.states().items()}
             for name, train in blocks.trains.items():
-                now["Train " + name] = "blocks " + ", ".join(str(b) for b in train.blocks)
+                now["Train " + name] = "blocks " + ", ".join(
+                    str(b) for b in sorted(blocks.blocks_of(train)))
             for thing, state in now.items():
                 if shown.get(thing) != state:
                     print(time.strftime("%H:%M:%S"), thing + ":", state, flush=True)
             shown = now
             time.sleep(0.05)
+            if listening and typed is None:
+                typed = typed_line()
+                listening = typed != ""
             poll(port, blocks)
+            # Passes that came before a command must be dealt with first
+            if typed and blocks.settled():
+                if typed.strip():
+                    drive(blocks, typed)
+                typed = None
 
 
 if __name__ == "__main__":

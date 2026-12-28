@@ -6,9 +6,12 @@ Assorted code for playing with DC trainsets. This won't make a lot of sense unti
 ## Folder structure:
 
 * powercontrol controls the 12V DC system for driving trains. We've not got DCC here so rely on controlling power via the rails themselves
+* occupancy detects which blocks have a train in them, using reed switches
+* controller runs on the Raspberry Pi that coordinates the Picos
+* shared is the wired bus that links them
 
 ## Design principles
 
 Since I have plenty of Picos and don't want to complicate things, each device will have one job. We can look at making things more complex later...
 
-Communications will probably be some 1-wire/cambus. Although I am using wireless microcontrollers, I don't want this to be relied upon for comms.
+Communications are plain serial over two wires plus ground (see shared). Although I am using wireless microcontrollers, I don't want this to be relied upon for comms.

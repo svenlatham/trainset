@@ -3,6 +3,12 @@ Microcontrollers for model rails
 
 Assorted code for playing with DC trainsets. This won't make a lot of sense until I've rolled out better documentation...
 
-## src
+## Folder structure:
 
-Contains the libraries we need for the micropython controllers.
+* powercontrol controls the 12V DC system for driving trains. We've not got DCC here so rely on controlling power via the rails themselves
+
+## Design principles
+
+Since I have plenty of Picos and don't want to complicate things, each device will have one job. We can look at making things more complex later...
+
+Communications will probably be some 1-wire/cambus. Although I am using wireless microcontrollers, I don't want this to be relied upon for comms.

@@ -57,11 +57,12 @@ def poll(port, blocks):
         except ValueError as error:
             print(error)
             blocks.lost(address)
+    blocks.end_round()
 
 
-def block_count(text):
-    block, magnets = text.split("=")
-    return int(block), int(magnets)
+def train_blocks(text):
+    name, blocks = text.split("=")
+    return name, [int(block) for block in blocks.split(",")]
 
 
 def main():
@@ -69,9 +70,12 @@ def main():
     parser.add_argument("port", help="serial port, e.g. /dev/serial0")
     parser.add_argument("--baud", type=int, default=9600)
     parser.add_argument("--confirm", action="store_true",
-                        help="the saved positions are right: clear every 'unsure'")
-    parser.add_argument("--set", type=block_count, action="append", default=[],
-                        metavar="BLOCK=MAGNETS", help="correct one block, e.g. --set 3=2")
+                        help="the trains are where shown and all other blocks are empty")
+    parser.add_argument("--train", type=train_blocks, action="append", default=[],
+                        metavar="NAME=BLOCKS",
+                        help="say where a train is, end to end, e.g. --train goods=3,4,5")
+    parser.add_argument("--remove", action="append", default=[], metavar="NAME",
+                        help="forget a train that has been taken off the track")
     args = parser.parse_args()
 
     blocks = Blocks(BOUNDARIES, load())
@@ -82,8 +86,13 @@ def main():
         poll(port, blocks)
         if args.confirm:
             blocks.confirm()
-        for block, magnets in args.set:
-            blocks.set(block, magnets)
+        try:
+            for name in args.remove:
+                blocks.remove(name)
+            for name, where in args.train:
+                blocks.place(name, where)
+        except ValueError as error:
+            sys.exit(str(error))
 
         shown = {}
         saved = None
@@ -92,11 +101,13 @@ def main():
             if data != saved:
                 save(blocks.to_save())
                 saved = data
-            for block, state in blocks.states().items():
-                line = "Block %d: %s (%d magnets)" % (block, state, blocks.counts[block])
-                if shown.get(block) != line:
-                    print(time.strftime("%H:%M:%S"), line, flush=True)
-                    shown[block] = line
+            now = {"Block %d" % block: state for block, state in blocks.states().items()}
+            for name, train in blocks.trains.items():
+                now["Train " + name] = "blocks " + ", ".join(str(b) for b in train.blocks)
+            for thing, state in now.items():
+                if shown.get(thing) != state:
+                    print(time.strftime("%H:%M:%S"), thing + ":", state, flush=True)
+            shown = now
             time.sleep(0.05)
             poll(port, blocks)
 

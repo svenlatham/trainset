@@ -2,7 +2,10 @@
 #
 # The switches sit close enough together for one magnet to close both at once
 # as it passes. A crossing is a, a+b, b (or the reverse). Because the switches
-# overlap, a train that stops over them and backs out is not counted.
+# overlap, a train that stops over both and backs out is not counted.
+#
+# If only one switch closes, the other may have failed, so that is a fault. A
+# train that only just reaches the first switch and backs out also causes one.
 from time import ticks_ms, ticks_diff
 
 CLOSE_MS = 2   # ignore closures shorter than this (electrical noise)
@@ -36,7 +39,6 @@ class Boundary:
         self.now = ""      # which switches are closed: "", "a", "b" or "ab"
         self.entry = ""    # the first value of now in this pass
         self.both = False  # both switches have been closed in this pass
-        self.partial = ""  # the last pass only reached this switch
 
     def busy(self):
         return self.now != ""
@@ -58,18 +60,8 @@ class Boundary:
             self._finish(before)
 
     def _finish(self, leaving):
-        if not self.both:
-            # Only one switch closed. That is a train backing out, unless the
-            # other switch does the same next: then a magnet may have crossed
-            # without ever closing both, so the switches are too far apart.
-            if self.entry != leaving or (self.partial and self.partial != leaving):
-                self.faults += 1
-                self.partial = ""
-            else:
-                self.partial = leaving
-            return
-        self.partial = ""
-        if self.entry == "ab" or leaving == "ab":
-            self.faults += 1  # too fast to see the direction
+        if not self.both or self.entry == "ab" or leaving == "ab":
+            # Only one switch closed, or too fast to see the direction
+            self.faults += 1
         elif self.entry != leaving:
             self.net += 1 if leaving == "b" else -1

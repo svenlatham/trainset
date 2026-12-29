@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Test tool for the Pi: polls the occupancy Picos and prints block changes.
+# Test tool for the Pi: polls the occupancy Picos, sets the signals and prints
+# what changes.
 # While it runs, type which way each train is about to move, for example:
 #   goods forward
 #   goods reverse
@@ -17,10 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
 import protocol
 from blocks import Blocks
-from layout import SWITCHES
+from layout import SIGNALS, SWITCHES
+from signals import aspects
 
 DIRECTIONS = {"forward": "front", "reverse": "rear", "stop": None}
 STATE_FILE = os.path.join(HERE, "state.json")
+ASPECTS = {"R": "red", "G": "green"}
 TRIES = 3
 
 
@@ -66,6 +69,18 @@ def poll(port, blocks):
     blocks.end_round()
 
 
+def set_signals(port, states):
+    # Returns what each signal is showing, by name
+    shown = {}
+    for address, signals in SIGNALS.items():
+        words = ["SHOW"] + aspects(signals, states)
+        answered = ask(port, address, words) == words
+        for i, aspect in enumerate(words[1:]):
+            shown["Signal %d on Pico %d" % (i + 1, address)] = (
+                ASPECTS[aspect] if answered else "not answering")
+    return shown
+
+
 def train_blocks(text):
     name, blocks = text.split("=")
     return name, [int(block) for block in blocks.split(",")]
@@ -88,7 +103,7 @@ def drive(blocks, line):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Show which blocks are occupied")
+    parser = argparse.ArgumentParser(description="Show which blocks are occupied and set the signals")
     parser.add_argument("port", help="serial port, e.g. /dev/serial0")
     parser.add_argument("--baud", type=int, default=9600)
     parser.add_argument("--confirm", action="store_true",
@@ -127,10 +142,12 @@ def main():
             if data != saved:
                 save(blocks.to_save())
                 saved = data
-            now = {"Block %d" % block: state for block, state in blocks.states().items()}
+            states = blocks.states()
+            now = {"Block %d" % block: state for block, state in states.items()}
             for name, train in blocks.trains.items():
                 now["Train " + name] = "blocks " + ", ".join(
                     str(b) for b in sorted(blocks.blocks_of(train)))
+            now.update(set_signals(port, states))
             for thing, state in now.items():
                 if shown.get(thing) != state:
                     print(time.strftime("%H:%M:%S"), thing + ":", state, flush=True)

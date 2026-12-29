@@ -8,3 +8,11 @@
 SWITCHES = {
     1: [(2, [1]), (3, [2])],
 }
+
+# What each signal protects.
+# {Pico address: [[blocks that must be clear for green], ...]}
+# in the same order as SIGNALS in that Pico's config.py. A Pico is either for
+# switches or for signals, so its address can't be in both lists.
+SIGNALS = {
+    2: [[2], [3]],
+}

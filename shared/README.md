@@ -35,6 +35,10 @@ One line of text each, so they can be read on a serial terminal:
 * `passes` is how many magnets have passed. It is a running total, so a lost message loses nothing. After 999 it goes back to 0.
 * `closed` is 1 while a magnet is over the switch.
 
+### SHOW, to a signals Pico
+
+`SHOW R G` with one letter per signal, `R` for red or `G` for green. The reply repeats it. The controller sends this every time round, not only when something changes, because the Pico goes to red if it stops hearing it.
+
 ## Files
 
 `protocol.py` is used by the Pi and the Picos. `node.py` is the Pico's end of the bus, for any type of Pico.

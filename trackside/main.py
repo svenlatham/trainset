@@ -14,7 +14,7 @@ led = Pin("LED", Pin.OUT)
 # Changes at every start, so the controller can tell that counts were reset
 boot = hexlify(urandom(2)).decode()
 
-switches = [Switch(Pin(pin, Pin.IN, Pin.PULL_UP)) for pin in config.SWITCHES]
+switches = [Switch(Pin(pin, Pin.IN, Pin.PULL_UP), config.REPEAT_MS) for pin in config.SWITCHES]
 signals = [Signal(lamps) for lamps in config.SIGNALS]
 signals_set = ticks_ms()
 
@@ -28,6 +28,9 @@ def handle(words):
     global signals_set
     if words == ["STAT"]:
         reply = ["STAT", boot] + ["%d,%d" % (s.passes, s.closed) for s in switches]
+    elif words[:1] == ["LAST"] and words[1:] in [[str(i)] for i in range(len(switches))]:
+        s = switches[int(words[1])]
+        reply = words + [str(n) for n in (s.passes, s.repeats, s.longest_gap, s.gap_before)]
     elif (words[:1] == ["SHOW"] and len(words) == len(signals) + 1
             and all(s.has(colour) for s, colour in zip(signals, words[1:]))):
         for signal, colour in zip(signals, words[1:]):

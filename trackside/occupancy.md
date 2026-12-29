@@ -8,7 +8,20 @@ Detects magnets passing reed switches. The Pi uses this to follow each train as 
 * When the front magnet passes a switch, the train has entered that block. When the rear magnet passes it, the block before is clear.
 * Wire each one between a GPIO and ground. No resistors needed.
 * 24 switches fit on one Pico, or fewer if it also has signals.
-* **Each magnet must close the switch only once as it passes.** With some magnet positions a reed switch closes two or three times. Move a train past slowly by hand and check that the Pico counts one pass per magnet. If not, turn the magnet or change its distance.
+* A switch can lie beside the track, outside the rail. Every train's magnets must then be at the same height and side, close enough to close it each time.
+* **Keep its bare leads off the rail**, with heat-shrink or sleeving. The rail carries up to 12V, which would destroy the Pico's input.
+* Check that a locomotive with no magnets fitted doesn't close it. Some motors may have magnets strong enough to.
+
+### Setting the repeat filter
+
+A magnet can close a switch two or three times as it passes, more so when the switch is beside the track. The Pico treats a closure within `REPEAT_MS` (in `config.py`, 0.5 seconds to start with) of the last opening as the same magnet.
+
+1. On the Pi, stop `monitor.py` and run `python3 controller/switchtest.py /dev/serial0`.
+2. Run your slowest train over the switch several times, at its slowest speed. Note the longest gap ignored. If one magnet ever shows as two passes, the "open before it" time of the second is the gap.
+3. Run your shortest train at its fastest. Note the "open before it" time of its rear magnet. If the rear magnet doesn't show as its own pass, the setting is already too long for that train.
+4. Set `REPEAT_MS` between the two, nearer the second. If they overlap, turn or move the magnets to shorten the gap, fit them further apart, or limit the train's speed.
+
+**The filter can't cover a train that stops or crawls over a switch** in a spot where the switch is open between two closures. It counts twice when the train moves on. Avoid stopping places where an end of the train is over a switch.
 
 ## Magnets
 

@@ -86,7 +86,7 @@ Then try the failures. Go back to step 2 before each one:
 * Unplug the Pico and plug it in again. After the lamp test all signals stay at red or yellow.
 * Press Ctrl-C on the Pi. Within about 3 seconds all signals go to red or yellow.
 
-If a signal changes two steps on one pass, the switch closed twice. Turn the magnet or change its distance.
+If a signal changes two steps on one pass, the magnet was counted twice. See "Setting the repeat filter" in [occupancy.md](occupancy.md).
 
 ## Adding more
 

@@ -33,7 +33,11 @@ One line of text each, so they can be read on a serial terminal:
 
 * `boot` changes each time the Pico starts, which shows that its counts went back to zero.
 * `passes` is how many magnets have passed. It is a running total, so a lost message loses nothing. After 999 it goes back to 0.
-* `closed` is 1 while a magnet is over the switch.
+* `closed` is 1 from when a magnet closes the switch until the switch has stayed open for `REPEAT_MS`.
+
+### LAST, to a Pico with reed switches
+
+`LAST 0` asks about the latest pass over the first switch in its list. The reply is `LAST 0 <passes> <repeats> <longest gap> <gap before>`: the running total, how many extra closures were ignored, the longest gap before one of those, and how long the switch was open before the pass. Times are in milliseconds. Only `switchtest.py` uses it.
 
 ### SHOW, to a Pico with signals
 

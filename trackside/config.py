@@ -9,6 +9,12 @@ BAUD = 9600
 # in this same order.
 SWITCHES = [2, 3]
 
+# A switch that closes again within this time of opening is the same magnet.
+# Too short, and one magnet can count twice, which can show a block as clear with
+# a train in it. Too long, and the rear magnet of a short, fast train is ignored,
+# which leaves blocks occupied or unsure. occupancy.md says how to set it.
+REPEAT_MS = 500
+
 # The (colour, GPIO pin) of each lamp in each signal, with the most cautious
 # colour first. The controller's layout.py describes them in this same order.
 SIGNALS = [

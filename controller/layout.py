@@ -8,3 +8,12 @@
 SWITCHES = {
     1: [(2, [1]), (3, [2])],
 }
+
+# The signals on each Pico, in the same order as SIGNALS in its config.py.
+# {Pico address: [(name, its colours, what must be clear for green), ...]}
+#
+# A stop signal lists the blocks it protects:      ("S1", "RG", [2])
+# A distant lists the signals it gives warning of: ("D1", "YG", ["S1"])
+SIGNALS = {
+    1: [("S1", "RG", [2]), ("S2", "RG", [3]), ("D1", "YG", ["S1"])],
+}

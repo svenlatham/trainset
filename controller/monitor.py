@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# Test tool for the Pi: polls the occupancy Picos and prints block changes.
+# Test tool for the Pi: polls the Picos, sets the signals and prints
+# what changes.
 # While it runs, type which way each train is about to move, for example:
 #   goods forward
 #   goods reverse
@@ -17,10 +18,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "shared"))
 import protocol
 from blocks import Blocks
-from layout import SWITCHES
+from layout import SIGNALS, SWITCHES
+from signals import colours
 
 DIRECTIONS = {"forward": "front", "reverse": "rear", "stop": None}
 STATE_FILE = os.path.join(HERE, "state.json")
+COLOURS = {"R": "red", "Y": "yellow", "G": "green"}
 TRIES = 3
 
 
@@ -66,6 +69,23 @@ def poll(port, blocks):
     blocks.end_round()
 
 
+def set_signals(port, states, silent):
+    # Sets every signal, and puts those whose Pico doesn't answer into silent.
+    # Returns what each one is showing, by name.
+    chosen = colours(SIGNALS, states, silent)
+    shown = {}
+    for address, signals in SIGNALS.items():
+        names = [name for name, _, _ in signals]
+        words = ["SHOW"] + [chosen[name] for name in names]
+        if ask(port, address, words) == words:
+            silent.difference_update(names)
+            shown.update({"Signal " + name: COLOURS[chosen[name]] for name in names})
+        else:
+            silent.update(names)
+            shown.update({"Signal " + name: "not answering" for name in names})
+    return shown
+
+
 def train_blocks(text):
     name, blocks = text.split("=")
     return name, [int(block) for block in blocks.split(",")]
@@ -88,7 +108,7 @@ def drive(blocks, line):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Show which blocks are occupied")
+    parser = argparse.ArgumentParser(description="Show which blocks are occupied and set the signals")
     parser.add_argument("port", help="serial port, e.g. /dev/serial0")
     parser.add_argument("--baud", type=int, default=9600)
     parser.add_argument("--confirm", action="store_true",
@@ -119,6 +139,7 @@ def main():
             sys.exit(str(error))
 
         shown = {}
+        silent = set()
         saved = None
         typed = None
         listening = True
@@ -127,10 +148,12 @@ def main():
             if data != saved:
                 save(blocks.to_save())
                 saved = data
-            now = {"Block %d" % block: state for block, state in blocks.states().items()}
+            states = blocks.states()
+            now = {"Block %d" % block: state for block, state in states.items()}
             for name, train in blocks.trains.items():
                 now["Train " + name] = "blocks " + ", ".join(
                     str(b) for b in sorted(blocks.blocks_of(train)))
+            now.update(set_signals(port, states, silent))
             for thing, state in now.items():
                 if shown.get(thing) != state:
                     print(time.strftime("%H:%M:%S"), thing + ":", state, flush=True)

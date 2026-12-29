@@ -7,7 +7,7 @@ Detects magnets passing reed switches. The Pi uses this to follow each train as 
 * Put one just inside each block, at every end where a train can enter. A one-way block needs one, at its start. A two-way block needs one at each end.
 * When the front magnet passes a switch, the train has entered that block. When the rear magnet passes it, the block before is clear.
 * Wire each one between a GPIO and ground. No resistors needed.
-* 24 switches fit on one Pico.
+* 24 switches fit on one Pico, or fewer if it also has signals.
 * **Each magnet must close the switch only once as it passes.** With some magnet positions a reed switch closes two or three times. Move a train past slowly by hand and check that the Pico counts one pass per magnet. If not, turn the magnet or change its distance.
 
 ## Magnets

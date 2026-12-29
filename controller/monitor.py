@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Test tool for the Pi: polls the occupancy Picos, sets the signals and prints
+# Test tool for the Pi: polls the Picos, sets the signals and prints
 # what changes.
 # While it runs, type which way each train is about to move, for example:
 #   goods forward
@@ -19,11 +19,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "shared"))
 import protocol
 from blocks import Blocks
 from layout import SIGNALS, SWITCHES
-from signals import aspects
+from signals import colours
 
 DIRECTIONS = {"forward": "front", "reverse": "rear", "stop": None}
 STATE_FILE = os.path.join(HERE, "state.json")
-ASPECTS = {"R": "red", "G": "green"}
+COLOURS = {"R": "red", "Y": "yellow", "G": "green"}
 TRIES = 3
 
 
@@ -69,15 +69,20 @@ def poll(port, blocks):
     blocks.end_round()
 
 
-def set_signals(port, states):
-    # Returns what each signal is showing, by name
+def set_signals(port, states, silent):
+    # Sets every signal, and puts those whose Pico doesn't answer into silent.
+    # Returns what each one is showing, by name.
+    chosen = colours(SIGNALS, states, silent)
     shown = {}
     for address, signals in SIGNALS.items():
-        words = ["SHOW"] + aspects(signals, states)
-        answered = ask(port, address, words) == words
-        for i, aspect in enumerate(words[1:]):
-            shown["Signal %d on Pico %d" % (i + 1, address)] = (
-                ASPECTS[aspect] if answered else "not answering")
+        names = [name for name, _, _ in signals]
+        words = ["SHOW"] + [chosen[name] for name in names]
+        if ask(port, address, words) == words:
+            silent.difference_update(names)
+            shown.update({"Signal " + name: COLOURS[chosen[name]] for name in names})
+        else:
+            silent.update(names)
+            shown.update({"Signal " + name: "not answering" for name in names})
     return shown
 
 
@@ -134,6 +139,7 @@ def main():
             sys.exit(str(error))
 
         shown = {}
+        silent = set()
         saved = None
         typed = None
         listening = True
@@ -147,7 +153,7 @@ def main():
             for name, train in blocks.trains.items():
                 now["Train " + name] = "blocks " + ", ".join(
                     str(b) for b in sorted(blocks.blocks_of(train)))
-            now.update(set_signals(port, states))
+            now.update(set_signals(port, states, silent))
             for thing, state in now.items():
                 if shown.get(thing) != state:
                     print(time.strftime("%H:%M:%S"), thing + ":", state, flush=True)

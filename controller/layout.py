@@ -9,10 +9,11 @@ SWITCHES = {
     1: [(2, [1]), (3, [2])],
 }
 
-# What each signal protects.
-# {Pico address: [[blocks that must be clear for green], ...]}
-# in the same order as SIGNALS in that Pico's config.py. A Pico is either for
-# switches or for signals, so its address can't be in both lists.
+# The signals on each Pico, in the same order as SIGNALS in its config.py.
+# {Pico address: [(name, its colours, what must be clear for green), ...]}
+#
+# A stop signal lists the blocks it protects:      ("S1", "RG", [2])
+# A distant lists the signals it gives warning of: ("D1", "YG", ["S1"])
 SIGNALS = {
-    2: [[2], [3]],
+    1: [("S1", "RG", [2]), ("S2", "RG", [3]), ("D1", "YG", ["S1"])],
 }

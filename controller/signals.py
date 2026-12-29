@@ -1,13 +1,17 @@
 # Decides what each signal shows
 
 
-def aspect(protects, states):
-    # Green only if every block the signal protects is known to be clear
-    if protects and all(states.get(block) == "clear" for block in protects):
-        return "G"
-    return "R"
+def colours(signals, states, silent):
+    # signals is SIGNALS from layout.py, states is from Blocks.states() and
+    # silent holds the names of signals whose Pico isn't answering.
+    # Returns {signal name: colour}
+    listed = {name: (lamps, needs) for items in signals.values() for name, lamps, needs in items}
 
+    def clear(name):
+        needs = listed[name][1]
+        return bool(needs) and all(
+            need not in silent and clear(need) if need in listed
+            else states.get(need) == "clear" for need in needs)
 
-def aspects(signals, states):
-    # signals is one Pico's list from layout.py
-    return [aspect(protects, states) for protects in signals]
+    # The first colour is the most cautious and the last is clear
+    return {name: lamps[-1] if clear(name) else lamps[0] for name, (lamps, _) in listed.items()}

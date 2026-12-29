@@ -6,8 +6,7 @@ Assorted code for playing with DC trainsets. This won't make a lot of sense unti
 ## Folder structure:
 
 * powercontrol controls the 12V DC system for driving trains. We've not got DCC here so rely on controlling power via the rails themselves
-* occupancy detects which blocks have a train in them, using reed switches
-* signals lights the red and green signals, and has a bench test to try with occupancy
+* trackside reads the reed switches that detect trains and lights the signals, on one Pico or several. It has a bench test to start with
 * controller runs on the Raspberry Pi that coordinates the Picos
 * shared is the wired bus that links them
 

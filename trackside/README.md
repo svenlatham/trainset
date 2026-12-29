@@ -39,17 +39,19 @@ Do this with everything unplugged. Pin numbers are the physical pins.
 | Pin 25 (GP19) | S1 green |
 | Pin 21 (GP16) | S2 red |
 | Pin 22 (GP17) | S2 green |
-| Pin 26 (GP20) | D1 yellow |
-| Pin 27 (GP21) | D1 green |
+| Pin 26 (GP20) | D1, one wire |
+| Pin 27 (GP21) | D1, other wire |
 | Pin 2 (GP1) | Pi pin 8 (GPIO14) |
 | Pin 1 (GP0) | Pi pin 10 (GPIO15), through a 470 ohm resistor |
 | Pin 3 (ground) | Pi pin 6 (ground) |
 
 Pins 8, 23 and 28 are also ground.
 
-**Lamps:** each one needs its own resistor, 220 ohm to 1k, between the Pico pin and the lamp's positive side (the long leg of a loose LED). The negative side goes to ground. Leave the resistor out only if the signal already has one fitted.
+**S1 and S2 (red/green, shared ground):** fit a 220 to 470 ohm resistor in each colour's wire, so two per signal. The shared wire goes to ground.
 
-**Signals with one shared wire:** if the shared wire is the negative one, it goes to ground. If it is the positive one, it goes to pin 36 (3V3), and `SHARED_POSITIVE` in `config.py` must be `True`. All the signals on one Pico must be the same type. Never connect them to 5V or 12V.
+**D1 (yellow/green, two wires):** join it across pins 26 and 27 with one 220 to 470 ohm resistor in either wire. Neither wire goes to ground. The Pico makes one pin high and the other low, and swaps them to change colour. Either way round is safe. If the colours turn out reversed, swap the two wires, or swap 20 and 21 in `config.py`.
+
+Never connect the signals to 5V or 12V.
 
 **Power:** plug the Pico into a USB supply. Don't connect the 5V bus as well.
 
@@ -61,7 +63,7 @@ Pins 8, 23 and 28 are also ground.
 
 ### Test
 
-1. Power the Pico. Every lamp lights for a second, then the signals go to red, red and yellow.
+1. Power the Pico. Every lamp lights for a second, then the signals go to red, red and yellow. The two colours of a signal may blend during the first second. **If D1 is green instead of yellow afterwards, its colours are reversed.** Put that right before going on.
 2. Start the Pi program, which places a train in block 1 and says the rest is empty. All three signals go green.
 
        python3 controller/monitor.py /dev/serial0 --train test=1 --confirm

@@ -15,7 +15,7 @@ led = Pin("LED", Pin.OUT)
 boot = hexlify(urandom(2)).decode()
 
 switches = [Switch(Pin(pin, Pin.IN, Pin.PULL_UP)) for pin in config.SWITCHES]
-signals = [Signal(lamps, config.SHARED_POSITIVE) for lamps in config.SIGNALS]
+signals = [Signal(lamps) for lamps in config.SIGNALS]
 signals_set = ticks_ms()
 
 
@@ -40,10 +40,12 @@ def handle(words):
     return reply
 
 
-# Lamp test: every lamp on for a second, then caution until told otherwise
-for signal in signals:
-    signal.test()
-sleep_ms(1000)
+# Lamp test: every lamp looks lit for a second, then caution until told
+# otherwise. They take turns quickly, as a two-wire signal can't light both.
+for turn in range(100):
+    for signal in signals:
+        signal.show(signal.lamps[turn % len(signal.lamps)][0])
+    sleep_ms(10)
 caution()
 
 node = Node(config.ADDRESS, config.BAUD, handle)

@@ -14,12 +14,8 @@ SWITCHES = [2, 3]
 SIGNALS = [
     [("R", 18), ("G", 19)],
     [("R", 16), ("G", 17)],
-    [("Y", 20), ("G", 21)],  # distant
+    [("Y", 20), ("G", 21)],  # distant, two wires: swap 20 and 21 if its colours are reversed
 ]
-
-# True if the wire shared by the lamps of a signal is the positive one. It then
-# goes to 3V3 instead of ground.
-SHARED_POSITIVE = False
 
 # Signals go to their most cautious colour if the controller hasn't set them for
 # this long. It must be longer than the controller takes to go round every Pico,
